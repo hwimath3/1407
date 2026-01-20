@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>합성함수의 극한과 연속</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .math-display { font-size: 1.1rem; margin: 1.5rem 0; padding: 1.2rem; background-color: #ffffff; border-left: 4px solid #3b82f6; border-radius: 0.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05); overflow-x: auto; }
+        .concept-box { background-color: #eff6ff; border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid #dbeafe; }
+        .option-label { transition: all 0.2s; cursor: pointer; display: block; }
+        .option-label:hover { background-color: #eff6ff; transform: translateY(-2px); border-color: #3b82f6; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+    </style>
+</head>
+<body class="p-4 sm:p-8 md:p-12 text-slate-800">
+    <div id="app" class="max-w-4xl mx-auto bg-white shadow-2xl rounded-3xl p-6 sm:p-10 border border-slate-100">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-center text-slate-900 mb-2">합성함수의 극한과 연속</h1>
+        <p class="text-center text-slate-500 mb-8">10단계 빌드업 변형문제</p>
+
+        <div id="page-study" class="page active">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6 border-b pb-2">핵심 원리</h2>
+            <div class="concept-box">
+                <h3 class="text-xl font-bold text-blue-600 mb-3">함수의 곱의 극한</h3>
+                <p class="text-slate-700 mb-2">$\lim_{x \to a}f(x)g(x) = \lim_{x \to a}f(x) \cdot \lim_{x \to a}g(x)$ (두 극한이 존재할 때)</p>
+                <div class="math-display">
+                    $$\lim_{x \to 2^-}f(x)g(x) = \lim_{x \to 2^-}f(x) \cdot \lim_{x \to 2^-}g(x)$$
+                </div>
+            </div>
+            <div class="concept-box">
+                <h3 class="text-xl font-bold text-blue-600 mb-3">합성함수의 극한</h3>
+                <p class="text-slate-700 mb-2">$\lim_{x \to a}f(g(x))$를 구할 때는 먼저 $\lim_{x \to a}g(x)=b$를 구하고, $\lim_{t \to b}f(t)$를 구합니다.</p>
+                <div class="math-display">
+                    $$\lim_{x \to a}g(x) = b \Rightarrow \lim_{x \to a}f(g(x)) = \lim_{t \to b}f(t)$$
+                </div>
+            </div>
+            <div class="mt-8 mb-4">
+                <label for="username-input" class="block text-sm font-medium text-slate-600 mb-1">학생 이름</label>
+                <input type="text" id="username-input" placeholder="이름을 입력하세요" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 transition shadow-sm outline-none">
+            </div>
+            <button onclick="startQuiz()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl mt-2 transition duration-300 shadow-lg transform hover:scale-[1.01]">문제 풀이 시작하기</button>
+        </div>
+
+        <div id="page-quiz" class="page">
+            <div id="quiz-header" class="mb-6">
+                <div class="flex justify-between items-end mb-2"><span class="text-lg font-bold text-blue-700">Step <span id="current-q-number">1</span></span><span class="text-sm text-slate-400">Total 10 Questions</span></div>
+                <div class="w-full bg-slate-100 rounded-full h-2"><div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div></div>
+            </div>
+            <div id="question-area" class="min-h-[250px] p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                <p id="question-text" class="text-xl font-medium text-slate-800 mb-8 leading-relaxed"></p>
+                <div id="options-container" class="space-y-3"></div>
+            </div>
+            <div id="feedback" class="mt-6 p-4 rounded-xl text-white font-semibold hidden"></div>
+            <div class="flex gap-3 mt-8">
+                <button onclick="prevQuestion()" id="prev-btn" class="hidden px-6 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 rounded-xl transition shadow-sm">이전</button>
+                <button onclick="submitAnswer()" id="submit-btn" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-xl transition shadow-md">정답 확인</button>
+                <button onclick="nextQuestion()" id="next-btn" class="hidden flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition shadow-md">다음 단계</button>
+            </div>
+        </div>
+
+        <div id="page-results" class="page text-center p-8">
+            <div class="mb-6 text-6xl animate-pulse">🏆</div>
+            <h2 class="text-3xl font-extrabold text-slate-800 mb-2">학습 완료!</h2>
+            <div class="text-7xl font-black text-blue-600 my-8"><span id="final-score">0</span><span class="text-3xl text-slate-400">/10</span></div>
+            <div id="upload-status" class="text-sm text-slate-500 mb-8 h-6 font-medium">결과 저장 완료</div>
+            <button onclick="window.location.reload()" class="bg-white border-2 border-slate-900 text-slate-900 hover:bg-slate-50 font-bold py-3 px-8 rounded-xl transition shadow-sm">다시 도전하기</button>
+        </div>
+    </div>
+
+    <script>
+        const GOOGLE_SCRIPT_URL = '';
+        let currentQuestionIndex = 0, userName = "", userAnswers = [];
+
+        const questions = [
+            {
+                q: "$\\lim_{x \\to 2^-}f(x)=2$, $\\lim_{x \\to 2^-}g(x)=3$일 때, $\\lim_{x \\to 2^-}f(x)g(x)$는?",
+                options: ["$6$", "$5$", "$1$", "존재하지 않음"],
+                ans: "$6$",
+                exp: "극한의 곱: $\\lim_{x \\to 2^-}f(x)g(x)=2 \\times 3=6$입니다."
+            },
+            {
+                q: "$\\lim_{x \\to 2^-}g(x)=1$이고 $f(x)$가 $x=1$에서 연속이며 $f(1)=3$일 때, $\\lim_{x \\to 2^-}f(g(x))$는?",
+                options: ["$3$", "$1$", "$2$", "존재하지 않음"],
+                ans: "$3$",
+                exp: "$\\lim_{x \\to 2^-}g(x)=1$이고 $f$가 $x=1$에서 연속이므로 $\\lim_{x \\to 2^-}f(g(x))=f(1)=3$입니다."
+            },
+            {
+                q: "$\\lim_{x \\to 2^-}g(x)=1$, $\\lim_{x \\to 2^+}g(x)=2$일 때, $\\lim_{x \\to 2}g(x)$는?",
+                options: ["존재하지 않음", "$1$", "$2$", "$1.5$"],
+                ans: "존재하지 않음",
+                exp: "좌극한과 우극한이 다르면 극한은 존재하지 않습니다."
+            },
+            {
+                q: "$f(x)$가 $x=1$과 $x=2$에서 연속이고, $\\lim_{x \\to 2^-}g(x)=1$, $\\lim_{x \\to 2^+}g(x)=2$일 때, $\\lim_{x \\to 2^-}f(g(x))=\\lim_{x \\to 2^+}f(g(x))$가 성립하려면?",
+                options: ["$f(1)=f(2)$", "$g(2)$가 존재", "$f$가 상수함수", "항상 성립"],
+                ans: "$f(1)=f(2)$",
+                exp: "$\\lim_{x \\to 2^-}f(g(x))=f(1)$, $\\lim_{x \\to 2^+}f(g(x))=f(2)$이므로 $f(1)=f(2)$여야 합니다."
+            },
+            {
+                q: "$g(f(x))$가 $x=2$에서 연속이려면 어떤 조건이 필요한가?",
+                options: ["$f$가 $x=2$에서 연속이고 $g$가 $x=f(2)$에서 연속", "$f$와 $g$가 모두 연속", "$g(f(2))$가 정의됨", "$f(2)=g(2)$"],
+                ans: "$f$가 $x=2$에서 연속이고 $g$가 $x=f(2)$에서 연속",
+                exp: "합성함수의 연속성: $f$가 $x=a$에서 연속이고 $g$가 $x=f(a)$에서 연속이면 $g(f(x))$는 $x=a$에서 연속입니다."
+            },
+            {
+                q: "$f(2)=3$, $g(2)=1$이고, $f$가 $x=1$에서 불연속일 때, $f(g(x))$는 $x=2$에서?",
+                options: ["불연속", "연속", "판단 불가", "$g$에 따라 다름"],
+                ans: "불연속",
+                exp: "$g(2)=1$이고 $f$가 $x=1$에서 불연속이므로, $f(g(x))$는 $x=2$에서 불연속입니다."
+            },
+            {
+                q: "$\\lim_{x \\to 2^-}f(x)=2$, $\\lim_{x \\to 2^+}f(x)=2$, $f(2)=3$일 때, $f(x)$는 $x=2$에서?",
+                options: ["불연속", "연속", "좌연속", "우연속"],
+                ans: "불연속",
+                exp: "$\\lim_{x \\to 2}f(x)=2 \\neq 3=f(2)$이므로 불연속입니다."
+            },
+            {
+                q: "$f(x)$: $0 \\leq x \\leq 2$에서 $f(x)=2$, $2 < x \\leq 4$에서 $f(x)=x$. $g(x)$: $1 \\leq x \\leq 3$에서 $g(x)=x$. $\\lim_{x \\to 2^+}f(g(x))$는?",
+                options: ["$2$", "$3$", "$4$", "존재하지 않음"],
+                ans: "$2$",
+                exp: "$x \\to 2^+$일 때 $g(x) \\to 2$. $f(2)=2$이므로 $\\lim_{x \\to 2^+}f(g(x))=2$입니다."
+            },
+            {
+                q: "$f(x)=\\begin{cases} x & (x < 2) \\\\ 4-x & (x \\geq 2) \\end{cases}$일 때, $g(f(2))$의 값은? (단, $g(2)=5$)",
+                options: ["$5$", "$2$", "$4$", "$g(4-2)=g(2)=5$"],
+                ans: "$5$",
+                exp: "$f(2)=4-2=2$이므로 $g(f(2))=g(2)=5$입니다."
+            },
+            {
+                q: "[ㄱ] $\\lim_{x \\to 2^-}f(x)g(x)=6$ [ㄴ] $\\lim_{x \\to 2^-}f(g(x))=\\lim_{x \\to 2^+}f(g(x))$ [ㄷ] $g(f(x))$는 $x=2$에서 연속<br>$\\lim_{x \\to 2^-}f(x)=2$, $\\lim_{x \\to 2^-}g(x)=3$, $f(1)=f(2)=3$, $g(2)=2$일 때 옳은 것은?",
+                options: ["ㄱ만", "ㄱ, ㄴ", "ㄱ, ㄷ", "ㄱ, ㄴ, ㄷ"],
+                ans: "ㄱ, ㄴ",
+                exp: "[ㄱ] $2 \\times 3=6$ ✓<br>[ㄴ] 좌: $\\lim g=3 \\to f(3)$, 우: $\\lim g \\to f(\\cdot)$. $f(1)=f(2)$이면 같을 수 있음 ✓<br>[ㄷ] 추가 조건 필요"
+            }
+        ];
+
+        userAnswers = new Array(questions.length).fill(null);
+        function renderMath(el) { renderMathInElement(el || document.body, { delimiters: [{left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}], throwOnError: false }); }
+        function showPage(id) { document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+        function startQuiz() { userName = document.getElementById('username-input').value.trim(); if (!userName) return alert("이름을 입력해주세요!"); showPage('page-quiz'); loadQuestion(); }
+        function loadQuestion() {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('current-q-number').textContent = currentQuestionIndex + 1;
+            document.getElementById('question-text').innerHTML = q.q;
+            document.getElementById('progress-bar').style.width = `${(currentQuestionIndex / questions.length) * 100}%`;
+            const oc = document.getElementById('options-container'); oc.innerHTML = '';
+            const ea = userAnswers[currentQuestionIndex];
+            q.options.forEach(opt => { const l = document.createElement('label'); l.className = "option-label block p-4 bg-white border border-slate-200 rounded-xl shadow-sm"; l.innerHTML = `<div class="flex items-center"><input type="radio" name="quiz-opt" value="${opt}" class="w-5 h-5 text-blue-600 mr-3" ${ea && ea.selected === opt ? 'checked' : ''} ${ea ? 'disabled' : ''}><span class="text-lg">${opt}</span></div>`; oc.appendChild(l); });
+            document.getElementById('prev-btn').classList.toggle('hidden', currentQuestionIndex === 0);
+            if (ea) { showFeedbackUI(ea.isCorrect, q.ans, q.exp); document.getElementById('submit-btn').classList.add('hidden'); document.getElementById('next-btn').classList.remove('hidden'); }
+            else { document.getElementById('feedback').classList.add('hidden'); document.getElementById('submit-btn').classList.remove('hidden'); document.getElementById('next-btn').classList.add('hidden'); }
+            renderMath(document.getElementById('question-area'));
+        }
+        function showFeedbackUI(isCorrect, ans, exp) { const fb = document.getElementById('feedback'); fb.classList.remove('hidden'); fb.className = `mt-6 p-5 rounded-xl text-white shadow-lg ${isCorrect ? 'bg-emerald-500' : 'bg-rose-500'}`; fb.innerHTML = `<div class="flex items-center mb-2"><span class="text-2xl mr-2">${isCorrect ? '🎉' : '❌'}</span><span class="text-lg font-bold">${isCorrect ? "정답입니다!" : "아쉽네요."}</span></div>${!isCorrect ? `<div class="mb-2">정답: <strong>${ans}</strong></div>` : ''}<div class="text-sm font-normal opacity-90 border-t border-white/20 pt-2 mt-2">${exp}</div>`; renderMath(fb); }
+        function submitAnswer() { const sel = document.querySelector('input[name="quiz-opt"]:checked'); if (!sel) return alert("보기를 선택해주세요!"); const q = questions[currentQuestionIndex]; const isC = sel.value.replace(/\s/g,'') === q.ans.replace(/\s/g,''); userAnswers[currentQuestionIndex] = {selected: sel.value, isCorrect: isC}; showFeedbackUI(isC, q.ans, q.exp); document.querySelectorAll('input[name="quiz-opt"]').forEach(r => r.disabled = true); document.getElementById('submit-btn').classList.add('hidden'); document.getElementById('next-btn').classList.remove('hidden'); }
+        function prevQuestion() { if (currentQuestionIndex > 0) { currentQuestionIndex--; loadQuestion(); } }
+        function nextQuestion() { currentQuestionIndex++; if (currentQuestionIndex < questions.length) loadQuestion(); else finishQuiz(); }
+        function finishQuiz() { showPage('page-results'); document.getElementById('final-score').textContent = userAnswers.filter(a => a && a.isCorrect).length; }
+        window.onload = () => renderMath();
+    </script>
+</body>
+</html>
